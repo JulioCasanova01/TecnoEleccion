@@ -1,0 +1,127 @@
+<?php 
+function registrar($conn, $data) {
+    $nombre = $data['nombre'];
+    $celular = $data['celular'];
+    $comentario = $data['comentario'];
+    $programa = $data['programa'];
+
+    // Verificar si ya existe el celular
+    $checkSql = "SELECT id FROM encuesta WHERE celular = ?";
+    $checkStmt = $conn->prepare($checkSql);
+    $checkStmt->bind_param("s", $celular);
+    $checkStmt->execute();
+    $checkStmt->store_result();
+
+    if ($checkStmt->num_rows > 0) {
+        // Ya existe el celular → alerta de duplicado
+        echo "
+        <body>
+            <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+            <script>
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Número ya registrado',
+                    text: 'El número de celular ingresado ya está en uso. Por favor usa otro.',
+                    showConfirmButton: true,
+                    confirmButtonText: 'Aceptar'
+                }).then(() => {
+                    window.location.href = '../vista/votar.php';
+                });
+            </script>
+        </body>
+        ";
+        return;
+    }
+
+    // Insertar si no existe
+    $sql = "INSERT INTO encuesta (nombre, celular, comentario, programa) VALUES (?, ?, ?, ?)";
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param("ssss", $nombre, $celular, $comentario, $programa);
+
+    if ($stmt->execute()) {
+        echo "
+        <body>
+            <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+            <script>
+                Swal.fire({
+                    icon: 'success',
+                    title: '¡Registro exitoso!',
+                    text: 'Tu voto fue registrado correctamente.',
+                    confirmButtonText: 'Volver al inicio'
+                }).then(() => {
+                    window.location.href = '../vista/index.php';
+                });
+            </script>
+        </body>
+        ";
+    } else {
+        echo "
+        <body>
+            <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+            <script>
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Hubo un problema al registrar tu respuesta.',
+                    confirmButtonText: 'Intentar de nuevo'
+                }).then(() => {
+                    window.location.href = '../vista/index.php';
+                });
+            </script>
+        </body>
+        ";
+    }
+}
+
+function ingresar($conn, $data) {
+    // Hash de tu contraseña preestablecida
+    $passwordHash = '$2y$10$cgnl7kwiUs7l8LsoZP59u.jOADMw/VFSmqlIUYRpMDlzcmpSr1.Ca';
+
+    if (isset($_POST['password'])) {
+        $passwordIngresado = $data['password'];
+
+        if (password_verify($passwordIngresado, $passwordHash)) {
+            // Contraseña correcta
+            echo "<body>
+                <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+                <script>
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Acceso concedido',
+                        text: 'Has ingresado correctamente.'
+                    }).then(() => {
+                        window.location = '../vista/vista_admin.php';
+                    });
+                </script>
+            </body>";
+            session_start();
+            $_SESSION['admin_logged_in'] = true;
+        } else {
+            // Contraseña incorrecta
+            echo "<body>
+                <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+                <script>
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Acceso denegado',
+                        text: 'La contraseña es incorrecta.'
+                    }).then(() => {
+                        window.location = '../vista/login_admin.php';
+                    });
+                </script>
+            </body>";
+        }
+    }
+}
+function obtenerVotos($conn) {
+    $sql = "SELECT * FROM encuesta ORDER BY fecha_registro DESC";
+    $result = $conn->query($sql);
+    $votos = [];
+    if ($result->num_rows > 0) {
+        while ($row = $result->fetch_assoc()) {
+            $votos[] = $row;
+        }
+    }
+    return $votos;
+}
+?>
