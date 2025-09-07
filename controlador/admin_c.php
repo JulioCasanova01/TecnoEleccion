@@ -12,5 +12,8 @@ if ($accion == 'salir') {
     registrar($conn, $_POST);
 }else if ($accion == 'ingresar'){
     ingresar($conn, $_POST);
+}else if ('crear_usuario'){
+    crear_usuario($conn, $_POST);
+
 }
 ?>

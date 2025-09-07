@@ -2,7 +2,7 @@
 $host="localhost";
 $user="root";
 $pass="";
-$bd="encuesta";
+$bd="encuestapp";
 
 $conn = mysqli_connect($host,$user,$pass,$bd);
 if (!$conn) {

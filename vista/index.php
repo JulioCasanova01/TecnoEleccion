@@ -130,13 +130,13 @@
       <img src="img/logo_misael.png" alt="Escudo_Misael" class="logo" draggable="false">
 
       <div class="header">
-        <h1>Bienvenido al Sistema de Encuesta para Elegir el Programa Técnico que Desees</h1>
+        <h1>Bienvenido al Sistema de Encuesta</h1>
         <p>Selecciona cómo deseas ingresar al sistema</p>
       </div>
 
       <div class="options">
-        <a href="votar.php" class="option-card student"><i class="fa-solid fa-graduation-cap"></i> &bull; APRENDIZ &bull;</a>
-        <a href="login_admin.php" class="option-card admin"><i class="fa-solid fa-user-tie"></i> &bull; ADMINISTRADOR &bull;</a>
+        <a href="general/login_votante.php" class="option-card student"><i class="fa-solid fa-graduation-cap"></i> &bull; APRENDIZ &bull;</a>
+        <a href="admin/login_admin.php" class="option-card admin"><i class="fa-solid fa-user-tie"></i> &bull; ADMINISTRADOR &bull;</a>
       </div>
     </div>
   </div>

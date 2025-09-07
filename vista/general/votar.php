@@ -1,11 +1,29 @@
+<?php
+    session_start();
+
+    include '../../conexion.php';
+
+    $id_encuesta = isset($_GET['id']) ? intval($_GET['id']) : 0;
+
+    // Traer encuesta
+    $stmt = $conn->prepare("SELECT * FROM encuestas WHERE id = ?");
+    $stmt->bind_param("i", $id_encuesta);
+    $stmt->execute();
+    $encuesta = $stmt->get_result()->fetch_assoc();
+
+    // Traer preguntas
+    $stmtPreg = $conn->prepare("SELECT * FROM preguntas WHERE id_encuesta = ?");
+    $stmtPreg->bind_param("i", $id_encuesta);
+    $stmtPreg->execute();
+    $preguntas = $stmtPreg->get_result();
+?>
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Votación de Programas Técnicos</title>
-    <link rel="icon" href="img/logo_misael.png">
+    <title><?php echo htmlspecialchars($encuesta['titulo']); ?></title>
+    <link rel="icon" href="../img/logo_misael.png">
     <style>
         * {
             margin: 0;
@@ -318,89 +336,98 @@
         }
     </style>
 </head>
-
 <body>
     <div class="container">
         <div class="form-card">
             <div class="header">
-                <h1>Encuesta de Programas Técnicos</h1>
-                <p>Selecciona tu programa de formación preferido</p>
+                <h1><?php echo htmlspecialchars($encuesta['titulo']); ?></h1>
+                <p><?php echo htmlspecialchars($encuesta['descripcion']); ?></p>
             </div>
 
             <div class="form-content">
-                <div class="info-section">
-                    <h3>Instrucciones</h3>
-                    <p>
-                        Bienvenido a la encuesta de selección de programas técnicos.
-                        Aquí podrás escoger uno de los siguientes programas disponibles:
-                    </p>
-                    <div class="programs-list">
-                        <div class="program-item">Contabilización de Operaciones Comerciales y Financieras</div>
-                        <div class="program-item">Asesoría Comercial</div>
-                        <div class="program-item">Asistencia Administrativa</div>
-                        <div class="program-item">Programación de Software</div>
-                    </div>
-                    <p>
-                        Por favor ingresa tus datos correctamente.
-                        Recuerda que el número de celular debe ser único para cada estudiante.
-                    </p>
-                </div>
+                <form action="../../controlador/votar_c.php?accion=guardar" method="POST" id="surveyForm">
+                    <input type="hidden" name="id_encuesta" value="<?php echo $id_encuesta; ?>" required>
 
-                <form action="../controlador/admin_c.php?accion=registrar" method="POST" id="votingForm">
-                    <div class="form-group">
-                        <label for="nombre" class="form-label">Nombre del estudiante</label>
-                        <input type="text" class="form-input" id="nombre" name="nombre" placeholder="Ej: Juan Pérez"
-                            required>
-                    </div>
+                    <?php while ($preg = $preguntas->fetch_assoc()): ?>
+                        <div class="form-group">
+                            <label class="form-label"><?php echo htmlspecialchars($preg['texto_pregunta']); ?></label>
 
-                    <div class="form-group">
-                        <label for="celular" class="form-label">Número de celular</label>
-                        <input type="number" class="form-input" id="celular" name="celular" placeholder="Ej: 3XXXXXXXXX"
-                            required>
-                    </div>
+                            <?php if ($preg['tipo'] === 'texto'): ?>
+                                <input type="text" class="form-input" name="respuesta[<?php echo $preg['id']; ?>]" placeholder="Escribe tu respuesta..." required>
 
-                    <div class="form-group">
-                        <label for="comentario" class="form-label">Comentario (opcional)</label>
-                        <textarea class="form-textarea" id="comentario" name="comentario"
-                            placeholder="Escribe un comentario si lo deseas..."></textarea>
-                    </div>
+                            <?php elseif ($preg['tipo'] === 'booleano' || $preg['tipo'] === 'checkbox' || $preg['tipo'] === 'opcion_multiple'): ?>
+                                <?php
+                                    $stmtOpc = $conn->prepare("SELECT * FROM opciones_respuesta WHERE id_pregunta = ?");
+                                    $stmtOpc->bind_param("i", $preg['id']);
+                                    $stmtOpc->execute();
+                                    $opciones = $stmtOpc->get_result();
+                                ?>
 
-                    <div class="form-group">
-                        <label for="programa" class="form-label">Selecciona un programa</label>
-                        <select class="form-select" id="programa" name="programa" required>
-                            <option value="" disabled selected>-- Escoge el programa preferido --</option>
-                            <option value="contabilizacion">Contabilización de Operaciones Comerciales y Financieras
-                            </option>
-                            <option value="asesoria">Asesoría Comercial</option>
-                            <option value="asistencia">Asistencia Administrativa</option>
-                            <option value="programacion">Programación de Software</option>
-                        </select>
-                    </div>
+                                <?php if ($preg['tipo'] === 'booleano'): ?>
+                                    
+                                        <div>
+                                            <label>Selecciona:</label>
+                                            <br>
+                                            <input type="radio" name="respuesta[<?php echo $preg['id']; ?>]" value="si" selected >SÍ
+                                            <br>
+                                            <input type="radio" name="respuesta[<?php echo $preg['id']; ?>]" value="no" >No
+                                        </div>  
+
+
+
+                                <?php elseif ($preg['tipo'] === 'opcion_multiple'): ?>
+                                    <select class="form-select" name="respuesta[<?php echo $preg['id']; ?>]">
+                                        <option value="" disabled selected>-- Selecciona --</option>
+                                        <?php while ($opc = $opciones->fetch_assoc()): ?>
+                                            <option value="<?php echo htmlspecialchars($opc['texto_opcion']); ?>"><?php echo htmlspecialchars($opc['texto_opcion']); ?></option>
+                                        <?php endwhile; ?>
+                                    </select>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                            
+                        </div>
+                    <?php endwhile; ?>
+                    <label class="form-label">Comentarios adicionales (opcional):</label>
+                    <textarea class="form-textarea" name="comentario" id=""></textarea>
+
 
                     <button type="submit" class="submit-button" id="submitBtn">
-                        Enviar Voto
+                        Enviar Respuestas
                     </button>
                 </form>
-                <a href="index.php" class="back-link">⬅ Volver al inicio</a>
+                <a href="#" onclick="salir()" class="back-link">⬅ Volver al inicio</a>
             </div>
         </div>
-
     </div>
-
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-
-        // Add focus animations to form inputs
+        // Animación inputs (mismo que antes)
         const inputs = document.querySelectorAll('.form-input, .form-select, .form-textarea');
         inputs.forEach(input => {
             input.addEventListener('focus', function () {
                 this.parentElement.style.transform = 'scale(1.02)';
             });
-
             input.addEventListener('blur', function () {
                 this.parentElement.style.transform = 'scale(1)';
             });
         });
+
+        function salir() {
+            Swal.fire({
+                title: '¿Estás seguro de salir?',
+                text: "Si sales de la encuesta, perderás tus respuestas y tendrás que volver a ingresarlas.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Sí, salir',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = '../../controlador/votar_c.php?accion=salir';
+                }
+            });
+        }
     </script>
 </body>
-
 </html>

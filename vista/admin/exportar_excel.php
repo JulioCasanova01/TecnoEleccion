@@ -1,6 +1,6 @@
 <?php
-require '../vendor/autoload.php';
-include("../conexion.php");
+require '../../vendor/autoload.php';
+include("../../conexion.php");
 session_start();
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
     header("Location: login_admin.php");
@@ -19,7 +19,7 @@ $sheet = $spreadsheet->getActiveSheet();
 $sheet->setTitle("Resultados");
 
 // Encabezados
-$encabezados = ['ID', 'Nombre', 'Celular', 'Programa', 'Comentario', 'Fecha Registro'];
+$encabezados = ['ID Pregunta', 'Pregunta', 'Tipo', 'Respuesta', 'Comentario', 'Fecha Respuesta'];
 $col = 'A';
 foreach ($encabezados as $encabezado) {
     $sheet->setCellValue($col . '1', $encabezado);
@@ -35,7 +35,7 @@ $sheet->getStyle('A1:F1')->applyFromArray([
     ],
     'fill' => [
         'fillType' => Fill::FILL_SOLID,
-        'color' => ['rgb' => 'EF4444'] // rojo
+        'color' => ['rgb' => 'D45F06'] // naranja/rojo
     ],
     'alignment' => [
         'horizontal' => Alignment::HORIZONTAL_CENTER,
@@ -43,27 +43,23 @@ $sheet->getStyle('A1:F1')->applyFromArray([
     ]
 ]);
 
-// Obtener datos
-$sql = "SELECT * FROM encuesta";
+// Obtener datos de respuestas con sus preguntas
+$sql = "SELECT r.id_pregunta, p.texto_pregunta, p.tipo, 
+               r.respuesta_texto, r.comentario, r.fecha_respuesta
+        FROM respuestas r
+        INNER JOIN preguntas p ON r.id_pregunta = p.id
+        ORDER BY p.id, r.fecha_respuesta";
+
 $result = $conn->query($sql);
 
 $fila = 2;
 while ($row = $result->fetch_assoc()) {
-    switch ($row['programa']) {
-        case 'programacion': $programa = 'Programación de Software'; break;
-        case 'contabilizacion': $programa = 'Contabilización de Operaciones Comerciales y Financieras'; break;
-        case 'asesoria': $programa = 'Asesoría Comercial'; break;
-        case 'asistencia': $programa = 'Asistencia Administrativa'; break;
-        default: $programa = $row['programa'];
-    }
-
-    $sheet->setCellValue('A'.$fila, $row['id']);
-    $sheet->setCellValue('B'.$fila, $row['nombre']);
-    $sheet->setCellValue('C'.$fila, $row['celular']);
-    $sheet->setCellValue('D'.$fila, $programa);
+    $sheet->setCellValue('A'.$fila, $row['id_pregunta']);
+    $sheet->setCellValue('B'.$fila, $row['texto_pregunta']);
+    $sheet->setCellValue('C'.$fila, ucfirst($row['tipo']));
+    $sheet->setCellValue('D'.$fila, $row['respuesta_texto']);
     $sheet->setCellValue('E'.$fila, $row['comentario']);
-    $sheet->setCellValue('F'.$fila, $row['fecha_registro']);
-
+    $sheet->setCellValue('F'.$fila, $row['fecha_respuesta']);
     $fila++;
 }
 
@@ -84,7 +80,7 @@ foreach (range('A', 'F') as $col) {
 
 // Descargar el archivo Excel
 $writer = new Xlsx($spreadsheet);
-$filename = "Resultados_Eleccion.xlsx";
+$filename = "Resultados_Encuesta .xlsx";
 
 header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 header("Content-Disposition: attachment;filename=\"$filename\"");

@@ -5,7 +5,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login Administrativo</title>
-  <link rel="icon" href="img/logo_misael.png">
+  <link rel="icon" href="../img/logo_misael.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <style>
     * {
       margin: 0;
@@ -160,8 +161,18 @@
         <p>Ingresa tu contraseña para continuar</p>
       </div>
 
-      <form action="../controlador/admin_c.php?accion=ingresar" method="POST">
+      <form action="../../controlador/admin_c.php?accion=ingresar" method="POST">
         <div class="form-group">
+          <label for="correo" class="form-label">Correo</label>
+          <input 
+            type="email" 
+            id="correo" 
+            name="correo" 
+            class="form-input" 
+            placeholder="Ej: correo@example.com" 
+            required
+          >
+        
           <label for="password" class="form-label">Contraseña</label>
           <input 
             type="password" 
@@ -176,7 +187,8 @@
         <button type="submit" class="submit-button">Ingresar</button>
       </form>
 
-      <a href="index.php" class="back-link">⬅ Volver al inicio</a>
+      <a href="../index.php" class="back-link"><i class="fa-solid fa-arrow-left"></i> Volver al inicio</a>
+      <a href="crear_admin.php" class="back-link" style="display: block; margin-top: 10px;"><i class="fas fa-user-plus"></i> Crear nuevo usuario</a>
     </div>
   </div>
 </body>
